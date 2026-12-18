@@ -115,3 +115,113 @@ content-length: 131
 ```
 
 В ответ на `ping` получил `pong`. Все штатно
+
+## 6. Поиск аудитории на localhost
+
+### Тесты
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+```text
+test_all_clubs (test_lookup.LookupTests.test_all_clubs) ... ok
+test_lookup_is_case_sensitive (test_lookup.LookupTests.test_lookup_is_case_sensitive) ... ok
+test_unknown_club (test_lookup.LookupTests.test_unknown_club) ... ok
+test_ping (test_ping.PingTests.test_ping) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+```
+
+Дописал `lookup_club_room`, прогнал тесты. Все 4 прошли
+
+### `tools/list`
+
+Дописал `lookup_club_room` в `server.py`, перезапустил сервер и еще раз запросил список инструментов
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:24:02 GMT
+server: uvicorn
+content-type: application/json
+content-length: 767
+
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"Проверить связь с сервером","inputSchema":{"properties":{},"type":"object","title":"pingArguments"},"name":"ping","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"pingOutput"}},{"description":"Найти аудиторию клуба по точному идентификатору","inputSchema":{"properties":{"club_id":{"title":"Club Id","type":"string"}},"required":["club_id"],"type":"object","title":"lookup_club_roomArguments"},"name":"lookup_club_room","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"lookup_club_roomOutput"}}]}}
+```
+
+Теперь помимо `ping` в списке есть и `lookup_club_room`. Посмотрел на его схему и увидел, что для вызова нужно передать `club_id` строкой
+
+### `tools/call` для `orbit`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "lookup_club_room",
+      "arguments": {
+        "club_id": "orbit"
+      }
+    }
+  }'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:25:26 GMT
+server: uvicorn
+content-type: application/json
+content-length: 135
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"Б-204","type":"text"}],"isError":false,"structuredContent":{"result":"Б-204"}}}
+```
+
+Для `orbit` получил `Б-204`. Теперь попробую передать тот же идентификатор в верхнем регистре
+
+### `tools/call` для `ORBIT`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+      "name": "lookup_club_room",
+      "arguments": {
+        "club_id": "ORBIT"
+      }
+    }
+  }'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:25:38 GMT
+server: uvicorn
+content-type: application/json
+content-length: 175
+
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"text":"Клуб не найден","type":"text"}],"isError":false,"structuredContent":{"result":"Клуб не найден"}}}
+```
+
+Получил `Клуб не найден`, как и ожидалось
