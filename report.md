@@ -359,3 +359,79 @@ content-length: 135
 ```
 
 Для `orbit` снова получил `Б-204`. Все штатно
+
+## 10. Вопрос ассистенту
+
+на ноуте запустил сервер через Докер:
+
+```console
+$ docker --context desktop-linux ps --filter name=ipr-hw-05
+CONTAINER ID   IMAGE       COMMAND                  CREATED          STATUS         PORTS                      NAMES
+6f7bcbc607fc   ipr-hw-05   "python server.py --…"   10 seconds ago   Up 9 seconds   127.0.0.1:8000->8000/tcp   ipr-hw-05
+```
+
+В качестве клиента взял Кодекс. Подключил к нему сервер под именем `clubs` по адресу `http://127.0.0.1:8000/mcp`
+
+```bash
+codex mcp add clubs --url http://127.0.0.1:8000/mcp
+```
+
+Спросил про два клуба. На скрине видны результаты
+
+### `orbit`
+
+> Где встречается клуб с идентификатором orbit? Посмотри через MCP-сервер clubs.
+
+```json
+{
+  "type": "mcpToolCall",
+  "server": "clubs",
+  "tool": "lookup_club_room",
+  "arguments": {
+    "club_id": "orbit"
+  },
+  "status": "completed",
+  "durationMs": 7
+}
+```
+
+Результат из окна вызова
+
+```json
+{"result": "Б-204"}
+```
+
+Ответ Codex
+
+> Клуб `orbit` встречается в аудитории **Б-204**.
+
+### `rook`
+
+> А где встречается клуб rook?
+
+```json
+{
+  "type": "mcpToolCall",
+  "server": "clubs",
+  "tool": "lookup_club_room",
+  "arguments": {
+    "club_id": "rook"
+  },
+  "status": "completed",
+  "durationMs": 5
+}
+```
+
+Результат из окна вызова
+
+```json
+{"result": "А-112"}
+```
+
+Ответ Codex
+
+> Клуб `rook` встречается в аудитории **А-112**.
+
+### Скриншот диалога
+
+![Вызовы lookup_club_room для orbit и rook в Codex Desktop](image.png)
