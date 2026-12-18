@@ -225,3 +225,137 @@ content-length: 175
 ```
 
 Получил `Клуб не найден`, как и ожидалось
+
+## 8. Контейнер на ВМ
+
+### Сборка и запуск
+
+Запускал все локально. Докерфайл запостил по аналогии с прошлыми дз, потом собрал контейнер
+
+```bash
+docker build -t ipr-hw-05 .
+```
+
+```bash
+docker run -d --name ipr-hw-05 -p 127.0.0.1:8000:8000 ipr-hw-05
+```
+
+```bash
+docker start ipr-hw-05
+```
+
+### `docker ps`
+
+```bash
+docker ps
+```
+
+```text
+CONTAINER ID   IMAGE       COMMAND                  CREATED         STATUS         PORTS                      NAMES
+d37ce1ea693d   ipr-hw-05   "python server.py --…"   5 minutes ago   Up 4 minutes   127.0.0.1:8000->8000/tcp   ipr-hw-05
+```
+
+Дальше в том же терминале повторил запросы из предыдущей части
+
+### `initialize`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "yakovlya-client",
+        "version": "1.0"
+      }
+    }
+  }'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:47:16 GMT
+server: uvicorn
+content-type: application/json
+content-length: 275
+
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"prompts":{"listChanged":false},"resources":{"listChanged":false,"subscribe":false},"tools":{"listChanged":false}},"protocolVersion":"2025-11-25","serverInfo":{"name":"Клубное расписание","version":"0.1.0"}}}
+```
+
+### `notifications/initialized`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+```
+
+```http
+HTTP/1.1 202 Accepted
+date: Fri, 18 Dec 2026 21:47:19 GMT
+server: uvicorn
+content-type: application/json
+content-length: 0
+```
+
+### `tools/list`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:47:22 GMT
+server: uvicorn
+content-type: application/json
+content-length: 767
+
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"description":"Проверить связь с сервером","inputSchema":{"properties":{},"type":"object","title":"pingArguments"},"name":"ping","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"pingOutput"}},{"description":"Найти аудиторию клуба по точному идентификатору","inputSchema":{"properties":{"club_id":{"title":"Club Id","type":"string"}},"required":["club_id"],"type":"object","title":"lookup_club_roomArguments"},"name":"lookup_club_room","outputSchema":{"properties":{"result":{"title":"Result","type":"string"}},"required":["result"],"type":"object","title":"lookup_club_roomOutput"}}]}}
+```
+
+В списке те же два инструмента — `ping` и `lookup_club_room`
+
+### `tools/call` для `orbit`
+
+```bash
+curl -i http://127.0.0.1:8000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-11-25' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "lookup_club_room",
+      "arguments": {
+        "club_id": "orbit"
+      }
+    }
+  }'
+```
+
+```http
+HTTP/1.1 200 OK
+date: Fri, 18 Dec 2026 21:47:25 GMT
+server: uvicorn
+content-type: application/json
+content-length: 135
+
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"text":"Б-204","type":"text"}],"isError":false,"structuredContent":{"result":"Б-204"}}}
+```
+
+Для `orbit` снова получил `Б-204`. Все штатно
